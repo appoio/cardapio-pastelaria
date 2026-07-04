@@ -1,0 +1,1336 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cardápio Digital | Ponto do Pastel</title>
+
+    <!--
+  ============================================================================
+  CARDÁPIO DIGITAL — SÓ VISUALIZAÇÃO (sem carrinho/pedido)
+  ============================================================================
+  Diferença deste template pro modelo de consumo local (hamburgueria):
+  aqui o cliente só folheia o cardápio — não tem "+"/carrinho/enviar pedido.
+  Pensado pra negócio tipo pastelaria de feira/rua, onde o cardápio serve
+  só pra mostrar os sabores e preços (o pedido é feito no balcão).
+
+  Como adaptar pra cada cliente (só isso, o resto já está pronto):
+
+  1) CONFIG DO NEGÓCIO → procure "CONFIG DO CLIENTE" no <script> no fim do
+     arquivo. Troque nome, telefone, endereço, horário, cor e fonte.
+
+  2) PALETA DE CORES → procure ":root" no <style>. Só variáveis, sem precisar
+     caçar cor espalhada no CSS.
+
+  3) FONTES → tem 6 combinações prontas comentadas logo abaixo de ":root".
+     Descomente o Google Fonts <link> da combinação escolhida (lá embaixo,
+     antes do </head>) e troque --font-display / --font-body em :root.
+     A combinação "Rústica/Artesanal" já vem ativa — combina bem com
+     pastelaria, padaria, feira.
+
+  4) DADOS DO CARDÁPIO → duas opções:
+     a) MODO DEMO (padrão): edite o array DEMO_DATA no <script>.
+     b) MODO PLANILHA: publique a Google Sheet como CSV (Arquivo > Compartilhar
+        > Publicar na Web > CSV) e cole o link em CSV_URL. Proteja as colunas
+        que o cliente NÃO pode editar (intervalos protegidos no Sheets).
+        Colunas esperadas na planilha (nessa ordem ou por nome do cabeçalho):
+        Categoria | Nome | Descricao | Preco | Foto | Disponivel | Observacao
+        Itens marcados como indisponíveis são automaticamente empurrados pro
+        final da lista da própria categoria (sem precisar reordenar na mão).
+
+  5) FOTOS → coloque o caminho relativo (ex: imagens/pastel-carne.jpg) na
+     coluna Foto. Se vazio ou o link quebrar, cai automaticamente no emoji
+     da categoria (ver EMOJI_CATEGORIA no script). Tocar na foto (ou no
+     emoji) abre ela ampliada.
+
+  6) FORMAS DE PAGAMENTO → é só informativo aqui (sem carrinho pra vincular).
+     Procure "pagamento" dentro do CONFIG. Marque true/false pra cada forma
+     aceita. "mostrar: false" tira a linha inteira do cardápio.
+
+  7) LOGO → procure CONFIG.logo. Três modos:
+       tipo: "texto"  → mostra só o nome do negócio (padrão).
+       tipo: "imagem" → mostra só a imagem em CONFIG.logo.imagemUrl.
+       tipo: "ambos"  → mostra a imagem em cima e o nome embaixo.
+     Se "imagem" ou "ambos" forem escolhidos mas o link da imagem quebrar,
+     a página cai automaticamente pro nome em texto (nunca fica sem logo).
+
+  8) TEMA → só claro, sem alternância (o negócio não precisa de modo escuro).
+     Pra trocar as cores, procure ":root" no <style>.
+
+  9) NAVEGAÇÃO → os botões de categoria quebram em várias linhas (em vez de
+     rolar na horizontal), então nunca cortam em telas pequenas. A barra
+     fica fixa no topo ao rolar a página, e um botão "voltar ao topo" some/
+     aparece conforme o cliente rola pra baixo.
+
+  10) QR CODE → de propósito NÃO fica um botão nesta página (ela é pra quem
+      já está vendo o cardápio, não faz sentido oferecer "gerar QR" pro
+      cliente final). O gerador de QR é um arquivo separado
+      (gerador-qr-pastelaria.html), pra o dono do negócio usar uma vez,
+      baixar o PNG e imprimir/colar no balcão ou na mesa.
+  ============================================================================
+-->
+
+    <style>
+      /* ==========================================================================
+     1) TOKENS DE TEMA — cores, fontes, espaçamento
+     Só mexa aqui pra adaptar visualmente a um novo cliente.
+     ========================================================================== */
+      :root {
+        /* --- paleta: pastelaria (massa frita dourada + toque de pimenta) --- */
+        --accent: #e7e5e4; /* cor principal — títulos, preços, destaques */
+        --accent-2: #fffaf1; /* cor secundária — selos, hover, detalhes */
+
+        --bg: #8d1635;
+        --surface: #9c2e4c;
+        --text: #fdf6f0;
+        --muted: #d2d1d0;
+        --border: #f4e9d5ce;
+
+        /* --- fontes ativas (ver combinações abaixo) --- */
+        --font-display: "Abril Fatface", serif;
+        --font-body: "Nunito", sans-serif;
+
+        --radius: 14px;
+        --shadow: 0 8px 24px rgba(20, 12, 6, 0.12);
+      }
+
+      /*
+    COMBINAÇÕES DE FONTE PRONTAS (Google Fonts)
+    Descomente o <link> correspondente perto do </head> e cole o par abaixo
+    em --font-display / --font-body lá em cima.
+
+    Rústica/Artesanal (padrão atual — pastelaria/pizzaria/padaria):
+      --font-display: 'Abril Fatface', serif;
+      --font-body:    'Nunito', sans-serif;
+
+    Robusta (hamburgueria/churrascaria/bar):
+      --font-display: 'Anton', sans-serif;
+      --font-body:    'Work Sans', sans-serif;
+
+    Fofa/Arredondada (doceria/confeitaria/cafeteria):
+      --font-display: 'Fredoka', sans-serif;
+      --font-body:    'Quicksand', sans-serif;
+
+    Elegante (restaurante/bistrô/vinho):
+      --font-display: 'Playfair Display', serif;
+      --font-body:    'Lato', sans-serif;
+
+    Moderna Minimalista (marmitaria fit/saudável):
+      --font-display: 'Poppins', sans-serif;
+      --font-body:    'Inter', sans-serif;
+
+    Divertida (açaiteria/sorveteria/tropical):
+      --font-display: 'Baloo 2', sans-serif;
+      --font-body:    'Nunito', sans-serif;
+  */
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html {
+        width: 100%;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-body);
+        padding-bottom: 40px;
+        overflow-x: hidden;
+        width: 100%;
+      }
+
+      /* ==========================================================================
+     2) HEADER
+     ========================================================================== */
+      header {
+        padding: 28px 20px 20px;
+        text-align: center;
+        position: relative;
+        border-bottom: 1px solid var(--border);
+        background: radial-gradient(
+          120% 100% at 50% 0%,
+          color-mix(in srgb, var(--accent) 10%, transparent),
+          transparent 60%
+        );
+      }
+
+      button:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      /* logo flexível: só texto, só imagem, ou os dois — ver CONFIG.logo */
+      .logo-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      .logo-img {
+        max-height: 76px;
+        max-width: 240px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+      }
+      .logo-mark {
+        font-family: var(--font-display);
+        font-size: clamp(32px, 8vw, 48px);
+        letter-spacing: 0.5px;
+        color: var(--accent);
+        line-height: 1;
+      }
+      .tagline {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 14px;
+        letter-spacing: 0.4px;
+      }
+      .meta-row {
+        margin-top: 14px;
+        display: flex;
+        justify-content: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      .meta-row span {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      /* aviso geral (recado do dono do negócio) */
+      .aviso-geral {
+        max-width: 550px;
+        margin: 16px auto 0;
+        background: color-mix(in srgb, var(--accent-2) 18%, var(--surface));
+        border: 1px dashed
+          color-mix(in srgb, var(--accent-2) 60%, var(--border));
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 13px;
+        display: none; /* liberado via JS quando houver conteúdo */
+      }
+
+      /* formas de pagamento — só informativo, sem seleção */
+      .pagamento-info {
+        max-width: 640px;
+        margin: 10px auto 0;
+        display: none; /* liberado via JS quando há opções configuradas */
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        font-size: 12px;
+      }
+      .pagamento-info.visivel {
+        display: flex;
+      }
+      .pagamento-info .chip {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--muted);
+        border-radius: 999px;
+        padding: 4px 10px;
+      }
+
+      /* ==========================================================================
+     3) NAVEGAÇÃO DE CATEGORIAS
+     A <nav> quebra os botões em linhas (flex-wrap) em vez de rolar na
+     horizontal — evita cortar/vazar conteúdo em telas menores. O wrapper
+     fica sticky (fixo) no topo ao rolar a página.
+     ========================================================================== */
+      .nav-wrap {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: color-mix(in srgb, var(--bg) 80%, transparent);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        border-bottom: 1px solid var(--border);
+        max-width: 100vw;
+      }
+      nav.categorias {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px 16px;
+        max-width: 100%;
+      }
+      nav.categorias button {
+        flex: 0 0 auto;
+        font-family: var(--font-body);
+        font-weight: 700;
+        font-size: 13.5px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+      }
+      nav.categorias button.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--bg);
+      }
+
+      /* ==========================================================================
+     4) CARDÁPIO
+     ========================================================================== */
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 20px 16px 10px;
+      }
+
+      .categoria-titulo {
+        font-family: var(--font-display);
+        font-size: 22px;
+        color: var(--text);
+        margin: 26px 0 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .categoria-titulo:first-child {
+        margin-top: 6px;
+      }
+
+      .grid-itens {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      /* card no formato "ticket de comanda" — a assinatura visual do template */
+      .item {
+        display: flex;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        position: relative;
+      }
+      .item.indisponivel {
+        opacity: 0.55;
+        filter: grayscale(0.4);
+      }
+
+      .item-media {
+        flex: 0 0 96px;
+        width: 96px;
+        height: 96px;
+        margin: 14px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 34px;
+        cursor: zoom-in;
+        border: none;
+        padding: 0;
+        position: relative;
+      }
+      .item-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      /* lupa sutil no canto, avisando que a foto é clicável/ampliável */
+      .item-media::before {
+        content: "🔍";
+        position: absolute;
+        bottom: 3px;
+        right: 3px;
+        font-size: 11px;
+        background: rgba(0, 0, 0, 0.45);
+        color: #fff;
+        border-radius: 50%;
+        width: 18px;
+        height: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1;
+      }
+
+      /* perfuração de ticket entre a foto e as infos */
+      .item-media::after {
+        content: "";
+        position: absolute;
+        right: -14px;
+        top: 0;
+        bottom: 0;
+        width: 0;
+        border-right: 2px dashed var(--border);
+      }
+
+      .item-info {
+        flex: 1;
+        padding: 14px 16px 14px 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        justify-content: center;
+      }
+      .item-nome-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        align-items: baseline;
+      }
+      .item-nome {
+        font-family: var(--font-display);
+        font-size: 17px;
+        letter-spacing: 0.2px;
+      }
+      .item-preco {
+        font-family: var(--font-display);
+        font-size: 16px;
+        color: var(--accent);
+        white-space: nowrap;
+      }
+      .item-desc {
+        font-size: 13.5px;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+      .item-obs {
+        margin-top: 2px;
+        font-size: 12px;
+        color: var(--accent-2);
+        background: color-mix(in srgb, var(--accent-2) 14%, transparent);
+        border-radius: 6px;
+        padding: 3px 8px;
+        display: inline-flex;
+        width: fit-content;
+        gap: 4px;
+      }
+      .badge-indisponivel {
+        margin-top: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--muted);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 2px 6px;
+        display: inline-flex;
+        width: fit-content;
+      }
+
+      .estado {
+        text-align: center;
+        padding: 40px 20px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      /* ==========================================================================
+     5) RODAPÉ
+     ========================================================================== */
+      footer {
+        margin-top: 34px;
+        padding: 26px 20px 20px;
+        text-align: center;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+      footer .footer-nome {
+        font-family: var(--font-display);
+        font-size: 18px;
+        color: var(--text);
+        margin-bottom: 6px;
+      }
+      footer a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      #footerWhats{
+        font-weight: 700;
+      }
+
+      /* ==========================================================================
+     6) LIGHTBOX — foto ampliada (acessibilidade / terceira idade)
+     ========================================================================== */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(10, 6, 4, 0.72);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 50;
+      }
+      .modal-overlay.aberto {
+        display: flex;
+      }
+      .modal-content {
+        background: var(--surface);
+        color: var(--text);
+        border-radius: 16px;
+        max-width: 440px;
+        width: 100%;
+        max-height: 88vh;
+        overflow-y: auto;
+        padding: 18px;
+        position: relative;
+        text-align: center;
+      }
+      .modal-close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        font-size: 16px;
+        cursor: pointer;
+        color: var(--text);
+      }
+      .lightbox-media {
+        width: 100%;
+        max-height: 46vh;
+        min-height: 140px;
+        border-radius: 12px;
+        overflow: hidden;
+        background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 14px;
+        font-size: 90px;
+      }
+      .lightbox-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .lightbox-nome {
+        font-family: var(--font-display);
+        font-size: 24px;
+        margin-bottom: 6px;
+      }
+      .lightbox-desc {
+        font-size: 15px;
+        color: var(--muted);
+        line-height: 1.5;
+        margin-bottom: 10px;
+      }
+      .lightbox-preco {
+        font-family: var(--font-display);
+        font-size: 20px;
+        color: var(--accent);
+      }
+
+      /* ==========================================================================
+     7) BOTÃO "VOLTAR AO TOPO"
+     Aparece só depois que o cliente rola a página pra baixo — útil já que
+     o cardápio fica numa coluna só e pode ficar longo.
+     ========================================================================== */
+      .back-to-top {
+        position: fixed;
+        bottom: 18px;
+        right: 18px;
+        width: 48px;
+        height: 48px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+        z-index: 25;
+        opacity: 0;
+        transform: translateY(10px);
+        pointer-events: none;
+        transition:
+          opacity 0.2s ease,
+          transform 0.2s ease;
+      }
+      .back-to-top.visivel {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+
+      @media (max-width: 380px) {
+        .item-media {
+          flex-basis: 76px;
+          width: 76px;
+          height: 76px;
+          margin: 10px;
+        }
+        .logo-img {
+          max-height: 60px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo-wrap">
+        <img class="logo-img" id="bizLogoImg" alt="Logo do negócio" style="display:none;">
+        <div class="logo-mark" id="bizName">Ponto do Pastel</div>
+      </div>
+      <div class="tagline" id="bizTagline">
+        Pastéis fritos na hora, sabor de feira
+      </div>
+
+      <div class="meta-row">
+        <span id="bizHorario">🕒 Ter–Dom, 11h–20h</span>
+        <span id="bizEndereco">📍 Feira da Praça, Barraca 12</span>
+      </div>
+
+      <div class="aviso-geral" id="avisoGeral"></div>
+      <div class="pagamento-info" id="pagamentoInfo"></div>
+    </header>
+
+    <div class="nav-wrap">
+      <nav class="categorias" id="navCategorias"></nav>
+    </div>
+
+    <main id="main">
+      <div class="estado" id="estadoCarregando">Carregando cardápio…</div>
+    </main>
+
+    <footer>
+      <div class="footer-nome" id="footerNome">Ponto do Pastel</div>
+      <div id="footerEndereco">Feira da Praça, Barraca 12</div>
+      <div>Dúvidas: <a id="footerWhats" href="#">Clique para o WhatsApp</a></div>
+      <div style="margin-top: 10px; opacity: 0.7">
+        Cardápio digital • Ponto do Pastel
+      </div>
+    </footer>
+
+    <!-- botão flutuante "voltar ao topo" — aparece ao rolar a página -->
+    <button class="back-to-top" id="backToTop" aria-label="Voltar ao topo">
+      ↑
+    </button>
+
+    <!-- lightbox: foto (ou emoji) ampliada ao tocar no item -->
+    <div class="modal-overlay" id="lightboxOverlay">
+      <div class="modal-content">
+        <button class="modal-close" id="lightboxClose" aria-label="Fechar">
+          ✕
+        </button>
+        <div class="lightbox-media" id="lightboxMedia"></div>
+        <div class="lightbox-nome" id="lightboxNome"></div>
+        <div class="lightbox-desc" id="lightboxDesc"></div>
+        <div class="lightbox-preco" id="lightboxPreco"></div>
+      </div>
+    </div>
+
+    <!-- ============================================================================
+     FONTES — descomente a combinação escolhida (a "Rústica/Artesanal" já está ativa)
+     ============================================================================ -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- Rústica/Artesanal (ATIVA) — pastelaria / pizzaria / padaria -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Nunito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Robusta — hamburgueria / churrascaria / bar
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+-->
+
+    <!-- Fofa/Arredondada — doceria / confeitaria
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+-->
+
+    <!-- Elegante — restaurante / bistrô
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Lato:wght@400;500;700&display=swap" rel="stylesheet">
+-->
+
+    <!-- Moderna Minimalista — marmitaria fit / saudável
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+-->
+
+    <!-- Divertida — açaiteria / sorveteria
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+-->
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+    <script>
+      /* ============================================================================
+   CONFIG DO CLIENTE — o único bloco que você deveria precisar editar
+   ============================================================================ */
+      const CONFIG = {
+        nome: "Ponto do Pastel",
+        tagline: "Pastéis fritos na hora, sabor de feira",
+        horario: "🕒 Ter - Dom, 11h - 20h",
+        endereco: "📍 Feira da Praça, Barraca 12",
+        whatsapp: "5521975811821", // DDI+DDD+número, só dígitos
+        avisoGeral:
+          "Cardápio virtual  |  Pedido no balcão",
+
+        // Logo do topo — três modos:
+        //   "texto"  → mostra só o nome do negócio (padrão, não precisa de imagem)
+        //   "imagem" → mostra só a imagem indicada em imagemUrl
+        //   "ambos"  → mostra a imagem em cima e o nome do negócio embaixo
+        // Se o modo for "imagem"/"ambos" e o link da imagem quebrar (ou ficar
+        // vazio), a página cai automaticamente pro nome em texto.
+        logo: {
+          tipo: "texto",
+          imagemUrl: "",
+        },
+
+        // Só informativo (sem carrinho pra vincular). Marque true/false pra cada
+        // forma aceita. "mostrar: false" tira a linha inteira do cardápio.
+        pagamento: {
+          mostrar: true,
+          opcoes: {
+            pix: true,
+            dinheiro: true,
+            credito: true,
+            debito: true,
+            valeRefeicao: false, // VR
+            valeAlimentacao: false, // VA
+          },
+        },
+
+        // Deixe vazio ("") pra rodar em MODO DEMO com o array DEMO_DATA abaixo.
+        // Pra ligar na planilha, cole o link CSV publicado do Google Sheets.
+        csvUrl: "",
+      };
+
+      // Emoji de fallback quando o item não tem foto (ou a foto quebra)
+      const EMOJI_CATEGORIA = {
+        Salgados: "🥟",
+        Doces: "🍫",
+        Bebidas: "🥤",
+        Combos: "🥟🥤",
+        default: "🍽️",
+      };
+
+      // Rótulos exibidos pra cada forma de pagamento configurada acima
+      const LABEL_PAGAMENTO = {
+        pix: "Pix",
+        dinheiro: "Dinheiro",
+        credito: "Cartão de crédito",
+        debito: "Cartão de débito",
+        valeRefeicao: "Vale-refeição",
+        valeAlimentacao: "Vale-alimentação",
+      };
+
+      // MODO DEMO — mesma estrutura de colunas da planilha (Categoria, Nome,
+      // Descricao, Preco, Foto, Disponivel, Observacao)
+      const DEMO_DATA = [
+        {
+          Categoria: "Salgados",
+          Nome: "Pastel de Carne",
+          Descricao: "Recheio de carne moída temperada, cebola e azeitona.",
+          Preco: "9.50",
+          Foto: "/1.jpg",
+          Disponivel: "sim",
+          Observacao: "",
+        },
+        {
+          Categoria: "Salgados",
+          Nome: "Pastel de Frango com Catupiry",
+          Descricao: "Frango desfiado cremoso com catupiry original.",
+          Preco: "10.50",
+          Foto: "/2.jpg",
+          Disponivel: "sim",
+          Observacao: "",
+        },
+        {
+          Categoria: "Salgados",
+          Nome: "Pastel de Queijo",
+          Descricao: "Recheio generoso de queijo mussarela, bem derretido.",
+          Preco: "9.00",
+          Foto: "/3.jpg",
+          Disponivel: "sim",
+          Observacao: "",
+        },
+        {
+          Categoria: "Salgados",
+          Nome: "Pastel de Calabresa",
+          Descricao: "Calabresa moída com cebola refogada.",
+          Preco: "9.50",
+          Foto: "/4.jpg",
+          Disponivel: "sim",
+          Observacao: "",
+        },
+        {
+          Categoria: "Salgados",
+          Nome: "Pastel de Palmito",
+          Descricao: "Palmito picado refogado com temperos leves.",
+          Preco: "10.00",
+          Foto: "/7.jpg",
+          Disponivel: "não",
+          Observacao: "",
+        },
+        {
+          Categoria: "Salgados",
+          Nome: "Pastel de Pizza",
+          Descricao: "Presunto, mussarela, molho de tomate e orégano.",
+          Preco: "10.50",
+          Foto: "/6.jpg",
+          Disponivel: "sim",
+          Observacao: "",
+        },
+        {
+          Categoria: "Doces",
+          Nome: "Pastel de Churros",
+          Descricao: "Doce de leite cremoso com canela.",
+          Preco: "10.00",
+          Foto: "/8.jpg",
+          Disponivel: "sim",
+          Observacao: "",
+        },
+        {
+          Categoria: "Doces",
+          Nome: "Pastel Romeu e Julieta",
+          Descricao: "Goiabada derretida com queijo minas.",
+          Preco: "10.00",
+          Foto: "/9.jpg",
+          Disponivel: "sim",
+          Observacao: "",
+        },
+        {
+          Categoria: "Doces",
+          Nome: "Pastel de Chocolate",
+          Descricao: "Chocolate ao leite derretido.",
+          Preco: "9.50",
+          Foto: "/10.jpg",
+          Disponivel: "sim",
+          Observacao: "",
+        },
+        {
+          Categoria: "Bebidas",
+          Nome: "Caldo de Cana",
+          Descricao: "Copo 300ml, na hora.",
+          Preco: "7.00",
+          Foto: "/11.jpg",
+          Disponivel: "sim",
+          Observacao: "",
+        },
+        {
+          Categoria: "Bebidas",
+          Nome: "Refrigerante Lata",
+          Descricao: "Coca-Cola, Guaraná ou Sprite — 350ml.",
+          Preco: "6.00",
+          Foto: "/12.jpg",
+          Disponivel: "sim",
+          Observacao: "",
+        },
+        {
+          Categoria: "Bebidas",
+          Nome: "Suco Natural",
+          Descricao: "Laranja, maracujá ou abacaxi — copo 400ml.",
+          Preco: "8.00",
+          Foto: "/13.jpg",
+          Disponivel: "sim",
+          Observacao: "",
+        },
+        {
+          Categoria: "Combos",
+          Nome: "Pastel + Caldo de Cana",
+          Descricao:
+            "Qualquer pastel salgado do cardápio + caldo de cana 300ml.",
+          Preco: "15.90",
+          Foto: "",
+          Disponivel: "sim",
+          Observacao: "",
+        },
+      ];
+
+      /* ============================================================================
+   A partir daqui é lógica do template — normalmente não precisa mexer
+   ============================================================================ */
+
+      // ---- preencher textos fixos a partir do CONFIG ----
+      document.getElementById("bizName").textContent = CONFIG.nome;
+      document.title = "Cardápio — " + CONFIG.nome;
+      document.getElementById("bizTagline").textContent = CONFIG.tagline;
+      document.getElementById("bizHorario").textContent = CONFIG.horario;
+      document.getElementById("bizEndereco").textContent = CONFIG.endereco;
+      document.getElementById("footerNome").textContent = CONFIG.nome;
+      document.getElementById("footerEndereco").textContent = CONFIG.endereco;
+
+      // ---- logo do topo: texto, imagem, ou os dois (ver CONFIG.logo) ----
+      (function montarLogo() {
+        const nomeEl = document.getElementById("bizName");
+        const imgEl = document.getElementById("bizLogoImg");
+        const tipo = (CONFIG.logo && CONFIG.logo.tipo) || "texto";
+        const url =
+          CONFIG.logo && CONFIG.logo.imagemUrl
+            ? CONFIG.logo.imagemUrl.trim()
+            : "";
+        const querImagem = (tipo === "imagem" || tipo === "ambos") && url !== "";
+
+        if (!querImagem) {
+          imgEl.style.display = "none";
+          nomeEl.style.display = "block";
+          return;
+        }
+
+        imgEl.src = url;
+        imgEl.style.display = "block";
+        // "imagem" pura esconde o nome; "ambos" mantém os dois visíveis
+        nomeEl.style.display = tipo === "ambos" ? "block" : "none";
+
+        // se o link da imagem quebrar, cai pro nome em texto pra nunca
+        // ficar sem logo nenhuma
+        imgEl.onerror = () => {
+          imgEl.style.display = "none";
+          nomeEl.style.display = "block";
+        };
+      })();
+
+      const whatsLinkBase = (msg) =>
+        `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
+      document.getElementById("footerWhats").href = whatsLinkBase(
+        `Olá! Vi o cardápio digital do ${CONFIG.nome} e tenho uma dúvida.`,
+      );
+
+      if (CONFIG.avisoGeral && CONFIG.avisoGeral.trim() !== "") {
+        const avisoEl = document.getElementById("avisoGeral");
+        avisoEl.textContent = "" + CONFIG.avisoGeral;
+        avisoEl.style.display = "block";
+      }
+
+      // ---- formas de pagamento (só informativo) ----
+      function opcoesPagamentoAtivas() {
+        if (!CONFIG.pagamento || !CONFIG.pagamento.mostrar) return [];
+        return Object.entries(CONFIG.pagamento.opcoes || {})
+          .filter(([, ativo]) => ativo)
+          .map(([chave]) => chave);
+      }
+      (function montarPagamentoInfo() {
+        const ativas = opcoesPagamentoAtivas();
+        const el = document.getElementById("pagamentoInfo");
+        if (ativas.length === 0) return;
+        el.classList.add("visivel");
+        el.innerHTML = ativas
+          .map(
+            (chave) =>
+              `<span class="chip">${LABEL_PAGAMENTO[chave] || chave}</span>`,
+          )
+          .join("");
+      })();
+
+      // ---- normalizar preço em BRL ----
+      function formatarPreco(valor) {
+        const n = parseFloat(String(valor).replace(",", "."));
+        if (isNaN(n)) return String(valor);
+        return n.toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL",
+        });
+      }
+
+      // ---- montar o cardápio a partir dos dados (demo ou planilha) ----
+      function disponivel(valor) {
+        const v = String(valor).trim().toLowerCase();
+        return !(
+          v === "não" ||
+          v === "nao" ||
+          v === "n" ||
+          v === "false" ||
+          v === "0"
+        );
+      }
+
+      // catálogo indexado por id — alimenta o lightbox
+      const catalogoPorId = {};
+      const categoriasList = []; // lista de nomes de categorias na ordem
+
+      function montarCardapio(dados) {
+        const main = document.getElementById("main");
+        main.innerHTML = "";
+        categoriasList.length = 0; // limpa lista global
+
+        const itensValidos = dados.filter(
+          (d) => d.Nome && d.Nome.trim() !== "",
+        );
+        if (itensValidos.length === 0) {
+          main.innerHTML = `<div class="estado">Cardápio em atualização. Volte em instantes ou fale com a gente no WhatsApp.</div>`;
+          return;
+        }
+
+        // agrupar por categoria, preservando a ordem de aparição na planilha
+        const categorias = [];
+        const porCategoria = {};
+        itensValidos.forEach((item) => {
+          const cat = (item.Categoria || "Outros").trim();
+          if (!porCategoria[cat]) {
+            porCategoria[cat] = [];
+            categorias.push(cat);
+            categoriasList.push(cat); // guarda globalmente
+          }
+          porCategoria[cat].push(item);
+        });
+
+        // dentro de cada categoria, itens indisponíveis vão pro final da
+        // lista (sem embaralhar a ordem entre eles nem entre os disponíveis)
+        categorias.forEach((cat) => {
+          porCategoria[cat] = porCategoria[cat]
+            .map((item, i) => ({ item, i, disp: disponivel(item.Disponivel) }))
+            .sort((a, b) => {
+              if (a.disp === b.disp) return a.i - b.i;
+              return a.disp ? -1 : 1;
+            })
+            .map((x) => x.item);
+        });
+
+        // nav de categorias
+        const nav = document.getElementById("navCategorias");
+        nav.innerHTML = "";
+        categorias.forEach((cat, i) => {
+          const btn = document.createElement("button");
+          btn.textContent =
+            (EMOJI_CATEGORIA[cat] || EMOJI_CATEGORIA.default) + " " + cat;
+          btn.dataset.categoria = cat;
+          btn.className = i === 0 ? "active" : "";
+          btn.addEventListener("click", () => {
+            document
+              .getElementById("cat-" + slug(cat))
+              .scrollIntoView({ behavior: "smooth", block: "start" });
+            // O scroll atualizará o botão ativo via IntersectionObserver,
+            // mas se o clique for em um botão que já está ativo, nada muda.
+          });
+          nav.appendChild(btn);
+        });
+
+        // seções
+        categorias.forEach((cat) => {
+          const secTitulo = document.createElement("h2");
+          secTitulo.className = "categoria-titulo";
+          secTitulo.id = "cat-" + slug(cat);
+          secTitulo.dataset.categoria = cat;
+          secTitulo.textContent =
+            (EMOJI_CATEGORIA[cat] || EMOJI_CATEGORIA.default) + " " + cat;
+          main.appendChild(secTitulo);
+
+          const grid = document.createElement("div");
+          grid.className = "grid-itens";
+
+          porCategoria[cat].forEach((item, idx) => {
+            const disp = disponivel(item.Disponivel);
+            const emoji = EMOJI_CATEGORIA[cat] || EMOJI_CATEGORIA.default;
+            const itemId = slug(cat) + "__" + slug(item.Nome) + "__" + idx;
+            const precoNum =
+              parseFloat(String(item.Preco).replace(",", ".")) || 0;
+
+            catalogoPorId[itemId] = {
+              nome: item.Nome,
+              descricao: item.Descricao || "",
+              precoNum,
+              foto: item.Foto || "",
+              emoji,
+              disponivel: disp,
+            };
+
+            const card = document.createElement("div");
+            card.className = "item" + (disp ? "" : " indisponivel");
+
+            const temFoto = item.Foto && item.Foto.trim() !== "";
+            const mediaHtml = temFoto
+              ? `<img src="${item.Foto}" alt="${item.Nome}" onerror="this.parentElement.innerHTML='${emoji}'">`
+              : emoji;
+
+            const obsHtml =
+              item.Observacao && item.Observacao.trim() !== ""
+                ? `<span class="item-obs">ℹ️ ${item.Observacao}</span>`
+                : "";
+
+            card.innerHTML = `
+        <button class="item-media" data-lightbox="${itemId}" aria-label="Ampliar foto de ${item.Nome}">${mediaHtml}</button>
+        <div class="item-info">
+          <div class="item-nome-row">
+            <span class="item-nome">${item.Nome}</span>
+            <span class="item-preco">${formatarPreco(item.Preco)}</span>
+          </div>
+          <div class="item-desc">${item.Descricao || ""}</div>
+          ${obsHtml}
+          ${!disp ? '<span class="badge-indisponivel">Esgotado hoje</span>' : ""}
+        </div>
+      `;
+            grid.appendChild(card);
+          });
+
+          main.appendChild(grid);
+        });
+
+        // Após montar o DOM, configurar o IntersectionObserver para atualizar o botão ativo
+        configurarObserverCategorias();
+      }
+
+      // --- IntersectionObserver para atualizar o botão ativo conforme rolagem ---
+      let observerCategorias = null;
+
+      function configurarObserverCategorias() {
+        // Desconecta o observer anterior se existir
+        if (observerCategorias) {
+          observerCategorias.disconnect();
+        }
+
+        const nav = document.getElementById("navCategorias");
+        const botoes = nav.querySelectorAll("button");
+        const titulos = document.querySelectorAll(".categoria-titulo");
+
+        if (titulos.length === 0 || botoes.length === 0) return;
+
+        // Mapeia categoria -> botão
+        const mapaBotaoPorCategoria = {};
+        botoes.forEach((btn) => {
+          const cat = btn.dataset.categoria;
+          if (cat) mapaBotaoPorCategoria[cat] = btn;
+        });
+
+        // Atualiza o botão ativo com base no título que está mais visível
+        function atualizarBotaoAtivo() {
+          let melhorCategoria = null;
+          let maiorVisibilidade = 0;
+
+          titulos.forEach((titulo) => {
+            const rect = titulo.getBoundingClientRect();
+            const viewportHeight = window.innerHeight;
+            // Calcula a proporção visível do elemento na viewport
+            const topVisivel = Math.max(0, rect.top);
+            const bottomVisivel = Math.min(viewportHeight, rect.bottom);
+            const alturaVisivel = Math.max(0, bottomVisivel - topVisivel);
+            const alturaTotal = rect.height || 1;
+            const proporcaoVisivel = alturaVisivel / alturaTotal;
+
+            // Peso extra se o topo do elemento estiver próximo do topo da viewport
+            const pesoTopo = Math.max(0, 1 - Math.abs(rect.top) / 200);
+
+            const pontuacao = proporcaoVisivel * 2 + pesoTopo * 0.5;
+
+            if (pontuacao > maiorVisibilidade) {
+              maiorVisibilidade = pontuacao;
+              melhorCategoria = titulo.dataset.categoria;
+            }
+          });
+
+          // Se não encontrou nenhuma categoria com visibilidade, usa a primeira
+          if (!melhorCategoria && titulos.length > 0) {
+            melhorCategoria = titulos[0].dataset.categoria;
+          }
+
+          // Atualiza os botões
+          botoes.forEach((btn) => {
+            btn.classList.toggle(
+              "active",
+              btn.dataset.categoria === melhorCategoria,
+            );
+          });
+        }
+
+        // Cria o observer com threshold baixo para detectar mudanças sutis
+        observerCategorias = new IntersectionObserver(
+          (entries) => {
+            // Usa requestAnimationFrame para evitar muitas atualizações
+            if (!window.__observerPending) {
+              window.__observerPending = true;
+              requestAnimationFrame(() => {
+                window.__observerPending = false;
+                atualizarBotaoAtivo();
+              });
+            }
+          },
+          {
+            root: null,
+            rootMargin: "0px 0px -30% 0px", // ajuda a detectar quando o título está próximo do topo
+            threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1],
+          },
+        );
+
+        // Observa cada título de categoria
+        titulos.forEach((titulo) => {
+          observerCategorias.observe(titulo);
+        });
+
+        // Também observa o scroll no window para atualizações mais suaves
+        // Usa um throttle simples
+        let scrollTimeout = null;
+        const handleScroll = () => {
+          if (scrollTimeout) return;
+          scrollTimeout = setTimeout(() => {
+            scrollTimeout = null;
+            atualizarBotaoAtivo();
+          }, 50);
+        };
+
+        // Remove listener antigo se existir
+        if (window.__scrollListenerRemover) {
+          window.__scrollListenerRemover();
+        }
+
+        const scrollListener = () => {
+          if (!window.__observerPending) {
+            window.__observerPending = true;
+            requestAnimationFrame(() => {
+              window.__observerPending = false;
+              atualizarBotaoAtivo();
+            });
+          }
+        };
+
+        window.addEventListener("scroll", scrollListener, { passive: true });
+        window.__scrollListenerRemover = () => {
+          window.removeEventListener("scroll", scrollListener);
+        };
+
+        // Atualiza uma vez para garantir estado inicial
+        requestAnimationFrame(() => {
+          atualizarBotaoAtivo();
+        });
+      }
+
+      function slug(txt) {
+        return txt
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/\s+/g, "-");
+      }
+
+      // delegação: os cards são recriados a cada carregamento de dados
+      document.getElementById("main").addEventListener("click", (e) => {
+        const foto = e.target.closest("[data-lightbox]");
+        if (foto) abrirLightbox(foto.dataset.lightbox);
+      });
+
+      // ============================================================================
+      // LIGHTBOX — foto (ou emoji) ampliada, pensado pra quem tem dificuldade de
+      // enxergar a miniatura do card
+      // ============================================================================
+      const lightboxOverlay = document.getElementById("lightboxOverlay");
+
+      function abrirLightbox(itemId) {
+        const item = catalogoPorId[itemId];
+        if (!item) return;
+
+        const mediaEl = document.getElementById("lightboxMedia");
+        const temFoto = item.foto && item.foto.trim() !== "";
+        mediaEl.innerHTML = temFoto
+          ? `<img src="${item.foto}" alt="${item.nome}" onerror="this.parentElement.textContent='${item.emoji}'">`
+          : item.emoji;
+
+        document.getElementById("lightboxNome").textContent = item.nome;
+        document.getElementById("lightboxDesc").textContent = item.descricao;
+        document.getElementById("lightboxPreco").textContent = formatarPreco(
+          item.precoNum,
+        );
+
+        lightboxOverlay.classList.add("aberto");
+      }
+      document
+        .getElementById("lightboxClose")
+        .addEventListener("click", () =>
+          lightboxOverlay.classList.remove("aberto"),
+        );
+      lightboxOverlay.addEventListener("click", (e) => {
+        if (e.target === lightboxOverlay)
+          lightboxOverlay.classList.remove("aberto");
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        lightboxOverlay.classList.remove("aberto");
+      });
+
+      // ---- carregar dados: planilha (se configurada) ou demo ----
+      function carregar() {
+        if (!CONFIG.csvUrl || CONFIG.csvUrl.trim() === "") {
+          montarCardapio(DEMO_DATA);
+          return;
+        }
+        Papa.parse(CONFIG.csvUrl, {
+          download: true,
+          header: true,
+          skipEmptyLines: true,
+          complete: (res) => {
+            if (res.data && res.data.length) {
+              montarCardapio(res.data);
+            } else {
+              montarCardapio(DEMO_DATA);
+            }
+          },
+          error: () => {
+            // se a planilha falhar (offline, link errado, etc.), cai pro demo
+            // em vez de quebrar a página pro cliente final
+            montarCardapio(DEMO_DATA);
+          },
+        });
+      }
+
+      // ============================================================================
+      // BOTÃO "VOLTAR AO TOPO" — aparece depois que o cliente rola a página,
+      // útil já que o cardápio fica numa coluna só (pode ficar longo)
+      // ============================================================================
+      const backToTop = document.getElementById("backToTop");
+      let tickingScroll = false;
+
+      function atualizarBackToTop() {
+        backToTop.classList.toggle("visivel", window.scrollY > 400);
+        tickingScroll = false;
+      }
+      window.addEventListener(
+        "scroll",
+        () => {
+          if (!tickingScroll) {
+            requestAnimationFrame(atualizarBackToTop);
+            tickingScroll = true;
+          }
+        },
+        { passive: true },
+      );
+      atualizarBackToTop();
+
+      backToTop.addEventListener("click", () => {
+        const reduzMovimento =
+          window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({
+          top: 0,
+          behavior: reduzMovimento ? "auto" : "smooth",
+        });
+      });
+
+      carregar();
+    </script>
+  </body>
+</html>
